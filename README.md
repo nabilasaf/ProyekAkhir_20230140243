@@ -17,7 +17,9 @@ Pengolahan data dilakukan melalui pipeline Big Data yang memanfaatkan HDFS untuk
 
 Hasil klasterisasi dan visualisasi dapat diakses melalui Tableau Public:
 
-**[Lihat Dashboard Klasterisasi Hotspot Kebakaran Indonesia](https://public.tableau.com:9443/views/Countofadm2_clusters_min23/KlasterisasiHotspotKebakaranIndonesiaperKabupatenKotaMODIS20022026?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)**
+**[Lihat Dashboard Klasterisasi Hotspot Kebakaran Indonesia](https://public.tableau.com/views/KlasterisasiHotspotKebakaranIndonesiav2/KlasterisasiHotspotKebakaranIndonesiaperKabupatenKotaMODIS20022026?:showVizHome=no)**
+
+Dashboard berisi peta klaster, jumlah wilayah per klaster, sebaran intensitas dan stabilitas, serta perbandingan metrik antar-metode. Pilihan yang tersedia: Skenario, Metode, dan k (hanya muncul untuk K-Means dan Ensemble). File workbook tersedia di `docs/Dashboard_v2.twbx`.
 
 ## Sumber Data
 
@@ -38,6 +40,11 @@ Data diperoleh melalui pengunduhan manual, tanpa scraping maupun penggunaan API.
 3. Unduh data hotspot arsip dan Near Real-Time (NRT) dalam format CSV.
 4. Unduh batas administrasi kabupaten/kota Indonesia dari geoBoundaries dalam format GeoJSON.
 5. Simpan seluruh berkas pada direktori `data_raw/` dengan nama sesuai tabel di atas.
+
+### Lisensi dan Ketentuan Penggunaan Data
+
+- **NASA FIRMS:** NASA mendukung berbagi data secara penuh dan terbuka. Penggunaan dan penyebaran data FIRMS mengikuti [ketentuan sitasi, acknowledgment, dan disclaimer FIRMS](https://www.earthdata.nasa.gov/learn/find-data/near-real-time/firms). Acknowledgment: *We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Land, Atmosphere Near real-time Capability for Earth observations (LANCE) (https://earthdata.nasa.gov/lance) and NASA's Earth Science Data and Information System (ESDIS).*
+- **geoBoundaries (gbOpen, IDN-ADM2-22746128):** berlisensi [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/). Sumber batas wilayah: BPS, World Food Programme, dan OCHA ROAP ([sumber lisensi](https://data.humdata.org/dataset/indonesia-administrative-boundary-polygons-lines-and-places-levels-0-4b)), tahun representasi 2020. Berkas GeoJSON hasil di repository ini merupakan turunan yang ditambahi atribut hasil analisis.
 
 ### Karakteristik Dataset
 
@@ -116,6 +123,8 @@ Parameter yang digunakan:
 
 DBSCAN menghasilkan dua cluster utama dan sejumlah wilayah yang dikategorikan sebagai noise.
 
+**Tentang pemilihan parameter:** pada pencarian grid di `05_dbscan_stability.py` (Skenario A), tidak ada kombinasi yang memenuhi syarat 2–10 cluster dengan noise maksimal 15%. Parameter `eps=0.9` dan `min_samples=5` yang digunakan pada tahap 06 dan 09 menghasilkan 2 cluster dengan noise 17,14%, sedikit di atas batas tersebut. Pada `eps=1.0` dengan `min_samples=5`, noise turun menjadi 13,67% tetapi hanya terbentuk 1 cluster. Hasil lengkap tersedia di `results/dbscan_grid_A_min23.csv`.
+
 ### 3. Hybrid
 
 Metode Hybrid menggabungkan DBSCAN dan K-Means. Wilayah yang dikategorikan sebagai noise oleh DBSCAN dikelompokkan kembali menggunakan K-Means agar seluruh wilayah yang dianalisis memperoleh label cluster.
@@ -159,11 +168,16 @@ ProyekAkhir_20230140243/
 │       └── method_metrics_min23.csv
 │
 ├── docs/
+│   ├── Dashboard_v2.twbx       # Workbook Tableau
 │   └── figures/                # Dokumentasi dan visualisasi
 │
 ├── requirements.txt
 └── README.md
 ```
+
+**Catatan isi folder:**
+- `data_sample/` berisi sampel data hotspot untuk melihat format data. GeoJSON di folder ini adalah salinan dari `results/dashboard/adm2_clusters_min23.geojson`.
+- `models/` berisi label cluster dan matriks fitur dalam format CSV (salinan dari `results/`). Repository tidak menyimpan objek model terlatih.
 
 ## Lingkungan dan Teknologi
 
@@ -176,14 +190,15 @@ Lingkungan pengembangan yang digunakan:
 | Hadoop | 3.4.1 |
 | Spark CLI | 3.5.9 |
 | PySpark | 4.2.1 |
-| Java yang terdeteksi pada pemeriksaan terakhir | OpenJDK 1.8.0_512 |
+| Java default terminal | OpenJDK 1.8.0_512 |
+| Java untuk SparkSession (PySpark 4.2.1) | OpenJDK 17.0.21 |
 | Penyimpanan | HDFS |
 | Pemrosesan Big Data | PySpark |
 | Klasterisasi | Spark MLlib dan scikit-learn |
 | Pemetaan spasial | GeoPandas |
 | Visualisasi | Tableau Public |
 
-**Catatan kompatibilitas Java:** Java yang terdeteksi pada pemeriksaan terakhir adalah OpenJDK 8.0_512. PySpark 4.2.1 membutuhkan Java 17 atau lebih baru. Oleh karena itu, Java 17+ perlu dipasang dan digunakan melalui `JAVA_HOME` ketika menjalankan skrip yang menggunakan SparkSession. Spark CLI 3.5.9 dan PySpark 4.2.1 merupakan instalasi yang berbeda, sehingga kompatibilitas keduanya tidak boleh diasumsikan sama.
+**Catatan kompatibilitas Java:** Java default pada terminal pengembangan adalah OpenJDK 1.8.0_512, dan `SPARK_HOME` mengarah ke Spark 3.5.9. PySpark 4.2.1 membutuhkan Java 17 atau lebih baru. Sebelum menjalankan skrip yang menggunakan SparkSession, kosongkan `SPARK_HOME` dan arahkan `JAVA_HOME` ke Java 17 (lihat bagian Menjalankan Pipeline). Pengujian pembuatan SparkSession dengan pengaturan tersebut berhasil menggunakan Spark 4.2.1 dan Java 17.0.21.
 
 ### Instalasi Dependensi
 
@@ -247,8 +262,10 @@ Pastikan `JAVA17` menunjuk ke direktori instalasi Java 17 atau lebih baru yang b
 Contoh konfigurasi:
 
 ```bash
+unset SPARK_HOME
 export JAVA17=/usr/lib/jvm/java-17-openjdk-amd64
 export JAVA_HOME=$JAVA17
+export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
 Jalankan skrip sesuai urutan:
@@ -305,6 +322,10 @@ Dengan parameter `eps=0.9` dan `min_samples=5`, DBSCAN menghasilkan dua cluster 
 | Wilayah noise | 79 | 82 |
 | Persentase noise | 17,14% | 17,79% |
 | Wilayah non-noise | 382 | 379 |
+| Cluster "Intensitas sedang, stabil" | 371 | 376 |
+| Cluster kedua | 11 (Intensitas tinggi) | 3 (Intensitas rendah, tidak stabil) |
+
+Profil cluster kedua berbeda antara kedua skenario, sehingga cluster tersebut tidak dapat dibandingkan secara langsung.
 
 DBSCAN membantu mengidentifikasi wilayah dengan karakteristik ekstrem yang tidak tergabung dalam kelompok padat.
 
@@ -324,6 +345,8 @@ Evaluasi menggunakan Silhouette Score dan Davies-Bouldin Index (DBI). Untuk DBSC
 | Ensemble k=6 | 0,1609 | 1,7172 | 0,1334 | 1,3166 |
 
 **Catatan interpretasi:**
+- Tabel ini memakai Silhouette dari scikit-learn. Nilai pada pemilihan k di tahap 04 (misalnya 0,438 untuk K-Means k=2 Skenario A) dihitung oleh Spark, yang secara default memakai jarak Euclidean kuadrat, sehingga angkanya berbeda.
+- Untuk Ensemble k=2 Skenario B, evaluasi tanpa noise hanya menyisakan 1 cluster sehingga metriknya kosong.
 - Silhouette Score yang lebih tinggi menunjukkan pemisahan cluster yang lebih baik.
 - DBI yang lebih rendah menunjukkan cluster yang lebih kompak dan terpisah.
 - Metrik DBSCAN dihitung hanya pada wilayah non-noise, sehingga tidak sepenuhnya sebanding dengan metode yang mengevaluasi seluruh 461 wilayah.
