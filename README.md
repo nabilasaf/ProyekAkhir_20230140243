@@ -19,7 +19,7 @@ Hasil klasterisasi dan visualisasi dapat diakses melalui Tableau Public:
 
 **[Lihat Dashboard Klasterisasi Hotspot Kebakaran Indonesia](https://public.tableau.com/views/KlasterisasiHotspotKebakaranIndonesiav2/KlasterisasiHotspotKebakaranIndonesiaperKabupatenKotaMODIS20022026?:showVizHome=no)**
 
-Dashboard berisi peta klaster, jumlah wilayah per klaster, sebaran intensitas dan stabilitas, serta perbandingan metrik antar-metode. Pilihan yang tersedia: Skenario, Metode, dan k (hanya muncul untuk K-Means dan Ensemble). File workbook tersedia di `docs/Dashboard_v2.twbx`.
+Dashboard berisi tiga visualisasi: peta klaster wilayah ADM2, jumlah wilayah per klaster, dan sebaran intensitas terhadap stabilitas hotspot per wilayah. Pilihan yang tersedia: Skenario, Metode, dan k (hanya muncul untuk K-Means dan Ensemble). Perbandingan metrik evaluasi antar-metode (Silhouette dan DBI) tidak ditampilkan di dashboard, tetapi dibahas pada laporan dan tersedia di `results/dashboard/method_metrics_min23.csv`.
 
 ## Sumber Data
 
